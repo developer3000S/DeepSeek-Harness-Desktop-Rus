@@ -1,28 +1,30 @@
 # AGENTS.md — DSH Desktop
 
-面向 AI 编码代理（codex/claude 等）的项目上下文基线。先读本文，再读 README.md。
+Контекстная база для AI-агентов (codex/claude и др.). Сначала прочитайте этот файл, затем README.md.
 
-## 项目本质
+## Суть проекта
 
-Tauri 2 壳 + Rust `dsh-sidecar` 监督器 + 内置 Node 24 运行官方 DeepSeek
-Harness（`@deepseek-ai/dsh`，**不 fork**，pin 版本）。桌面层只做生命周期：
-Tauri 管窗口/托盘，sidecar 管 Harness 进程树，Harness Web UI 原样加载。
+Tauri 2 shell + Rust `dsh-sidecar` супервайзер + встроенный Node 24 запускают официальный DeepSeek
+Harness (`@deepseek-ai/dsh`, **не форк**, зафиксированная версия). Оболочка рабочего стола отвечает только за жизненный цикл:
+Tauri управляет окном/трей, sidecar управляет деревом процессов Harness, Web UI Harness загружается как есть.
 
-## 不可违背的安全不变量
+## Независимые инварианты безопасности
 
-- harness 窗口 capability 为空集；远程 webview **零 IPC 面**，且导航只允许
-  就绪时捕获的 origin（`same_origin`，见 `harness/mod.rs`）。
-- 桌面命令经 app ACL（`src-tauri/build.rs` AppManifest）只授权 bootstrap。
-- 外部 deep link（`dsharness://plugin/install`）只产生「待确认安装请求」，
-  绝不静默安装；协议/包名/来源在 Rust 侧全量重校验后才可进入 UI。
-- `DSH_HOME` 0700、拒绝符号链接；`withGlobalTauri: false` + CSP。
-- 进程树保证：unix 进程组 + sigaction；Windows Job Object + 隐藏控制台
-  CTRL_C 优雅关闭（`platform.rs`）。任何改动不得弱化。
-- **零符号链接不变量限定范围**：`src-tauri/resources/runtime/harness` 与安装包内
-  `runtime/harness` 子树必须完全物化（`materialize.ts` + `check-runtime-links.ts`
-  断言）。macOS .app 框架自身的系统级链接不在其列。
-- NDJSON 协议契约与 golden 测试（`ndjson_golden_events`）同改：改事件结构
-  必须同时更新 sidecar、Tauri `apply_state_event`、`verify-runtime.ts` 三端。
+- harness окно capability пустое; удалённый webview **нулевой IPC**, а навигация разрешает
+  только перехваченный при готовности origin (`same_origin`, см. `harness/mod.rs`).
+- Команды рабочего стола проходят через app ACL (`src-tauri/build.rs` AppManifest), только bootstrap авторизован.
+- Внешняя deep link (`dsharness://plugin/install`) создаёт только «запрос установки на подтверждение»,
+  ни в коем случае не устанавливается молча; протокол/имя пакета/источник полностью перепроверяются
+  на стороне Rust перед попаданием в UI.
+- `DSH_HOME` 0700, отказ от символических ссылок; `withGlobalTauri: false` + CSP.
+- Гарантия дерева процессов: unix группа процессов + sigaction; Windows Job Object + скрытая консоль
+  корректное завершение CTRL_C (`platform.rs`). Любые изменения не должны ослаблять это.
+- **Нулевой инвариант символических ссылок ограничен областью**: поддеревья
+  `src-tauri/resources/runtime/harness` и `runtime/harness` внутри установочного пакета должны быть полностью
+  материализованы (`materialize.ts` + `check-runtime-links.ts` утверждения). Системные ссылки самого
+  frameworks .app на macOS не входят в это.
+- Контракт протокола NDJSON и золотые тесты (`ndjson_golden_events`) изменяются вместе: при изменении
+  структуры события необходимо одновременно обновить sidecar, Tauri `apply_state_event`, `verify-runtime.ts` — все три стороны.
 
 ## 版本单一事实源（改动版本时必须同时改全部）
 
