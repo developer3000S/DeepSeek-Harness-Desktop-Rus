@@ -5,6 +5,7 @@ assets, checksums, and the full technical record, use the linked GitHub
 Release for each version.
 
 Chinese edition: [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md).
+Russian translation: [CHANGELOG.ru.md](CHANGELOG.ru.md).
 
 ## [0.2.18] — 2026-08-27
 

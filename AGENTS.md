@@ -132,41 +132,41 @@ security PR для `@deepseek-ai/dsh` (изменяющий только pin+loc
 - Не копируем зависимости через symlink; всегда используем `materialize`.
 - В продакшн-коде запрещены unwrap/expect/panic (clippy deny; тестовые модули — исключение).
 
-## 关键文件地图
+## Карта ключевых файлов
 
-- `crates/dsh-sidecar/src/main.rs` — 监督循环、NDJSON、信号、行截断
-- `crates/dsh-sidecar/src/platform.rs` — unix 进程组 / Windows Job+console
-- `src-tauri/src/harness/mod.rs` — 状态机（纯函数 `apply_state_event`）、
-  sidecar 生命周期、`publish_snapshot` 统一发布通道、`request_restart`
-- `src-tauri/src/tray.rs` — 托盘（`tray_available` 两级策略）
-- `src-tauri/src/commands.rs` — ACL 化 IPC 命令
-- `src-tauri/src/deep_link.rs` — `dsharness://plugin/install` 协议解析、
-  待确认请求槽、事件分发（冷/热启动双路径）
-- `scripts/lib/materialize.ts` — 物化器（硬链接 + 根约束）
-- `scripts/verify-bundle.ts` / `checksums.ts` — 安装包内容与哈希断言
+- `crates/dsh-sidecar/src/main.rs` — цикл супервизии, NDJSON, сигналы, обрезка строк
+- `crates/dsh-sidecar/src/platform.rs` — unix-процессные группы / Windows Job+консоль
+- `src-tauri/src/harness/mod.rs` — стейт-машина (чистая функция `apply_state_event`),
+  жизненный цикл sidecar, `publish_snapshot` единый канал публикации, `request_restart`
+- `src-tauri/src/tray.rs` — трей (`tray_available` двухуровневая стратегия)
+- `src-tauri/src/commands.rs` — ACL-защищённые IPC-команды
+- `src-tauri/src/deep_link.rs` — разбор протокола `dsharness://plugin/install`,
+  слот ожидающих подтверждения, диспетчеризация событий (cold/hot запуск)
+- `scripts/lib/materialize.ts` — материализатор (жёсткие ссылки + корневые ограничения)
+- `scripts/verify-bundle.ts` / `checksums.ts` — утверждения содержимого и хешей установочного пакета
 
-## 验证命令（改动后至少跑对应的）
+## Команды проверки (после изменений нужно выполнять соответствующие)
 
 ```bash
-pnpm check && pnpm check:scripts          # 前端 + 脚本类型
-pnpm test:scripts && pnpm test:frontend   # 脚本 + 前端安全逻辑单测
+pnpm check && pnpm check:scripts          # frontend + script types
+pnpm test:scripts && pnpm test:frontend   # scripts + frontend security logic unit tests
 cargo nextest run --manifest-path crates/dsh-sidecar/Cargo.toml
 cargo nextest run --manifest-path src-tauri/Cargo.toml
 cargo llvm-cov nextest --manifest-path crates/dsh-sidecar/Cargo.toml --fail-under-lines 50
 cargo llvm-cov nextest --manifest-path src-tauri/Cargo.toml --fail-under-lines 55
 cargo fmt --check --manifest-path <crate> && cargo clippy --manifest-path <crate> --all-targets -- -D warnings
 cargo deny --manifest-path <crate> check && cargo vet --locked
-node scripts/verify-runtime.ts            # 冒烟（含 --runtime-dir 重定位）
+node scripts/verify-runtime.ts            # smoke test (including --runtime-dir relocation)
 node scripts/verify-bundle.ts --self-test
 pnpm release:preflight
 ```
 
-## Review 检查清单
+## Чек-лист для code review
 
-1. 新状态变更是否经过 `publish_snapshot`（托盘/UI 不能陈旧）？
-2. 新进程操作是否保持树清理保证（EOF/信号/Job Object 三路径）？
-3. 新 IPC/命令是否在 ACL + capability 中显式授权？
-4. 新 deep-link 变化是否同步 `deep_link.rs` 协议版本、市场侧契约与测试？
-5. 版本字段是否全部同步？
-6. 供应链：新依赖（Rust/npm）是否过 deny/vet/白名单？
-7. 安装包内容断言是否需要更新（新增必需文件/禁止链接范围）？
+1. Новые изменения состояния прошли через `publish_snapshot` (трей/UI не устарели)?
+2. Новые операции с процессами сохраняют гарантию очистки дерева (EOF/сигналы/Job Object — три пути)?
+3. Новые IPC/команды авторизованы в ACL + capability?
+4. Изменения в deep-link синхронизированы с версией протокола `deep_link.rs`, контрактом рынка и тестами?
+5. Все поля версии синхронизированы?
+6. Поставка: новые зависимости (Rust/npm) прошли deny/vet/whitelist?
+7. Утверждения содержимого установочного пакета нуждаются в обновлении (новые обязательные файлы / запрещённый диапазон ссылок)?
