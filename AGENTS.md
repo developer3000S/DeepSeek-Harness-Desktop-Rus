@@ -26,96 +26,111 @@ Tauri управляет окном/трей, sidecar управляет дер�
 - Контракт протокола NDJSON и золотые тесты (`ndjson_golden_events`) изменяются вместе: при изменении
   структуры события необходимо одновременно обновить sidecar, Tauri `apply_state_event`, `verify-runtime.ts` — все три стороны.
 
-## 版本单一事实源（改动版本时必须同时改全部）
+## Единый источник истины для версий (при изменении версии обязательно синхронно обновить все)
 
-| 文件 | 内容 |
+| Файл | Содержимое |
 |---|---|
-| `runtime/runtime-manifest.json` | desktop/harness/node/sidecar 版本 + nodeSha256（6 平台） |
-| `package.json`（根） | desktop 版本 |
-| `src-tauri/Cargo.toml` / `tauri.conf.json` | desktop 版本 + `dsh-sidecar` 依赖的 version pin（与 crates/dsh-sidecar 同步；cargo-deny wildcards=deny 要求非空版本） |
-| `crates/dsh-sidecar/Cargo.toml` | sidecar 版本 |
-| `runtime/package.json` + `package-lock.json` | harness pin（`npm install` 刷新锁） |
-| `.nvmrc` | CI 脚本 Node（== manifest.nodeVersion） |
-| `snap/snapcraft.yaml` | Snap Store 包版本（== desktopVersion） |
+| `runtime/runtime-manifest.json` | версии desktop/harness/node/sidecar + nodeSha256 (6 платформ) |
+| `package.json` (корневой) | версия desktop |
+| `src-tauri/Cargo.toml` / `tauri.conf.json` | версия desktop + фиксация версии зависимости `dsh-sidecar` (синхронизируется с crates/dsh-sidecar; cargo-deny wildcards=deny требует непустую версию) |
+| `crates/dsh-sidecar/Cargo.toml` | версия sidecar |
+| `runtime/package.json` + `package-lock.json` | фиксация harness (`npm install` обновляет lock-файл) |
+| `.nvmrc` | Node для CI-скриптов (== manifest.nodeVersion) |
+| `snap/snapcraft.yaml` | версия пакета Snap Store (== desktopVersion) |
 
-`scripts/lib/node-distribution.ts` 是由 manifest 生成的下载路径白名单，不是第二
-个版本事实源；Node bump 时执行 `pnpm runtime:node:generate` 并提交结果。
-`release:preflight` 会拒绝未同步的生成文件。
+`scripts/lib/node-distribution.ts` — это сгенерированный из manifest белый список
+путей загрузки, а не второй источник истины для версий; при обновлении Node выполните
+`pnpm runtime:node:generate` и зафиксируйте результат в репозитории.
+`release:preflight` отклонит несинхронизированные сгенерированные файлы.
 
-Snap 包只能由同一原生 job 从当前 checkout 生成的、已过
-`verify-bundle --bundle deb` 的本地 DEB 输入；不得下载/重包装 GitHub Release
-资产。`snap/bin/launch-dsh-desktop` 必须无条件将 `DSH_HOME` 与 XDG 数据目录
-固定到 `$SNAP_USER_COMMON`，并清除 `DSH_RUNTIME_DIR`；不得为方便调试放开
-`classic`、`devmode`、`home` 或 `removable-media`。
+Пакет Snap может собираться только из локального DEB-входа, сгенерированного тем же
+нативным job из текущего checkout и прошедшего `verify-bundle --bundle deb`;
+запрещено скачивать или переупаковывать артефакты GitHub Release. Скрипт
+`snap/bin/launch-dsh-desktop` обязан безусловно закреплять `DSH_HOME` и каталоги
+данных XDG в `$SNAP_USER_COMMON` и очищать `DSH_RUNTIME_DIR`; запрещено ради удобства
+отладки ослаблять `classic`, `devmode`, `home` или `removable-media`.
 
-Snap 的 part source 必须是当前 checkout 内的本地输入；不得重新引入会在构建期拉取
-可变 Git 分支的 `extensions: [gnome]`。GNOME/WebKit/GPU 运行期集成使用经过定义
-复核的本地 command-chain relay 与 Store 签名的 `gnome-46-2404` / `mesa-2404` content
-provider；变更它们须同时更新 `scripts/lib/snap.ts`、定义测试与最终包 verifier。
+Источник part для Snap должен быть локальным входом внутри текущего checkout;
+запрещено заново вводить `extensions: [gnome]`, который тянет изменяемые Git-ветки
+на этапе сборки. Интеграция GNOME/WebKit/GPU во время выполнения использует
+локальный command-chain relay с проверенными определениями и подписанные Store-ом
+content-провайдеры `gnome-46-2404` / `mesa-2404`; при их изменении необходимо
+одновременно обновить `scripts/lib/snap.ts`, тесты определений и верификатор
+финального пакета.
 
-发布前必跑 `pnpm release:preflight`（tag 推送时 CI 亦跑并做 tag 绑定）。
+Перед релизом обязательно выполняйте `pnpm release:preflight` (при отправке тега
+CI также запускает его и выполняет привязку тега).
 
-## Harness 升级启动契约（bump pin 前必读）
+## Контракт запуска Harness при обновлении (обязателен к прочтению перед bump pin)
 
-DSH CLI 的启动契约随版本演进，社区同类项目已实证踩坑（如较新版本要求
-`--expose-internals`；README 可能滞后于实现，勿尽信）。升级 harness 时：
+Контракт запуска DSH CLI эволюционирует вместе с версиями; в аналогичных проектах
+сообщества это уже вызывало реальные проблемы (например, более новые версии требуют
+`--expose-internals`; README может отставать от реализации — не доверяйте ему слепо).
+При обновлении harness:
 
-1. bump `runtime/package.json` pin + `npm install` 刷新 lock +
-   manifest.harnessVersion；
-2. 对照新版 `dsh --help` / `dsh web --help` 复核契约并记录变化（当前钉
-   0.1.1-rc.2 的基线：`web` = `--profile web` 别名；flag 仅
-   `--host`/`--port`/`--trusted-host`/`--no-open`（Desktop 启动必须显式
-   `--no-open`，避免上游再拉起系统浏览器）；**无** `--expose-internals`/
-   `--use-system-ca`；就绪行 MARKER 为 `dsh web: http://127.0.0.1:`；
-   `DSH_TELEMETRY_DISABLED` 任意非空即关闭 session 遥测）；
-3. 若契约变化，同步三端：sidecar `extract_local_url` MARKER、
-   Tauri `start_harness` args、`verify-runtime.ts` 冒烟断言；
-4. 全量冒烟（`verify-runtime` + `verify-heartbeat`）+ golden 测试复核。
+1. обновите pin в `runtime/package.json` + выполните `npm install` для обновления
+   lock + manifest.harnessVersion;
+2. сверьте контракт с новыми `dsh --help` / `dsh web --help` и зафиксируйте изменения
+   (базовая линия текущей фиксации 0.1.1-rc.2: `web` = псевдоним `--profile web`;
+   флаги только `--host`/`--port`/`--trusted-host`/`--no-open` (при запуске Desktop
+   обязательно явно указывать `--no-open`, чтобы upstream не поднимал системный
+   браузер); **нет** `--expose-internals`/`--use-system-ca`; MARKER строки готовности —
+   `dsh web: http://127.0.0.1:`; любое непустое `DSH_TELEMETRY_DISABLED` отключает
+   телеметрию сессии);
+3. при изменении контракта синхронизируйте три стороны: MARKER `extract_local_url`
+   в sidecar, аргументы `start_harness` в Tauri, smoke-утверждения в `verify-runtime.ts`;
+4. полный smoke-прогон (`verify-runtime` + `verify-heartbeat`) + проверка golden-тестов.
 
-同一清单还须复核**插件与预设子命令契约**（升级后）：
+Тот же чек-лист обязателен для сверки **контракта подкоманд плагинов и предустановок**
+(после обновления):
 
-- 对照新版复核 `dsh plugin --profile <name> <args...>`（requiredOption
-  --profile、参数原样转发 pnpm、`spawnSync("pnpm", {shell: win32,
-  cwd: profiles/<name>})`、initProfile 产物 package.json/cordis.patch.yml/
-  pnpm-workspace.yaml(nodeLinker:hoisted)、reconcilePlugins 的
-  `dsh.profile.bundles` 语义）。变化时同步 `src-tauri/src/plugins.rs` 注释、
-  `scripts/verify-plugins.ts` 断言与 `verify-bundle.ts` 必含文件；
-- 上游若新增 `.dshpreset` 归档导入/导出入口（或变更 `.agent-presets`
-  根语义），必须复核壳层预设边界（`src-tauri/src/preset.rs`）——当前
-  0.1.1-rc.2 无归档入口，壳层导入/导出是预设根的唯一写入路径，壳层健康复核
-  （validate_user_presets）覆盖该根的全部来源。
-  已知语义差异（有意为之，随上游演进复核）：壳层 Broken 只探测
-  agent.cordis.yml 缺失/不可读/为空（不重实现 YAML 解析，可读但畸形仍由
-  上游 roster 标 broken）；壳层删除预设是直接移除目录，不清理上游
-  `settings.default`/standing mount——UI 已提示改选默认预设；删除/导出/
-  导入拒绝对 `.agent-presets` 根为符号链接的路径操作。
+- сверьте `dsh plugin --profile <name> <args...>` с новой версией (requiredOption
+  --profile, аргументы передаются в pnpm как есть, `spawnSync("pnpm", {shell: win32,
+  cwd: profiles/<name>})`, артефакты initProfile: package.json/cordis.patch.yml/
+  pnpm-workspace.yaml(nodeLinker:hoisted), семантика `dsh.profile.bundles` в
+  reconcilePlugins). При изменениях синхронизируйте комментарии в `src-tauri/src/plugins.rs`,
+  утверждения `scripts/verify-plugins.ts` и обязательные файлы `verify-bundle.ts`;
+- если upstream добавит входы импорта/экспорта архивов `.dshpreset` (или изменит
+  семантику корня `.agent-presets`), обязательно пересмотрите границы предустановок
+  оболочки (`src-tauri/src/preset.rs`) — в текущей версии 0.1.1-rc.2 нет архивных
+  входов, импорт/экспорт оболочки — единственный путь записи в корень предустановок,
+  а проверка здоровья оболочки (validate_user_presets) охватывает все источники этого
+  корня. Известные семантические различия (намеренные, пересматриваются по мере
+  развития upstream): состояние Broken в оболочке определяется только по
+  отсутствию/нечитаемости/пустоте agent.cordis.yml (YAML-парсинг заново не
+  реализуется — читаемый, но некорректный файл всё равно помечается broken самим
+  upstream roster); удаление предустановки в оболочке напрямую удаляет каталог, не
+  очищая `settings.default`/постоянное монтирование upstream — UI уже подсказывает
+  выбрать другую предустановку по умолчанию; удаление/экспорт/импорт запрещены для
+  путей, где корень `.agent-presets` является символической ссылкой.
 
-Dependabot 对 harness 的 ignore 不作用于 security updates：若收到
-`@deepseek-ai/dsh` 的 security PR（只改 pin+lock、不动 manifest），必须按本
-清单补全（manifest + lock + 全量冒烟）后再合并——CI 的 version-drift 断言会
-自动挡住不完整合入。
+Ignore-правила Dependabot для harness не действуют на security updates: если придёт
+security PR для `@deepseek-ai/dsh` (изменяющий только pin+lock, без manifest),
+обязательно дополните его по этому чек-листу (manifest + lock + полный smoke) и
+только потом объединяйте — assertion version-drift в CI автоматически заблокирует
+неполное слияние.
 
-## 前端依赖升级门槛（typescript 等）
+## Пороги обновления зависимостей (TypeScript и др.)
 
-- **typescript 只允许人工跨 major**：TS 7（tsgo）超出 svelte-check 支持矩阵
-  （peer `^5 || ^6`）；Dependabot 已按 `semver-major` ignore，升级前先核
-  svelte-check 的 peer 声明。security update 不受 ignore 约束，收到 TS
-  的 security PR 按本门槛人工评估。
-- **TS ≥ 6 依赖 `src/vite-env.d.ts`**（`/// <reference types="vite/client" />`）：
-  `noUncheckedSideEffectImports` 自 TS 6.0 默认开启，缺失会让 CSS 副作用导入
-  报 TS2882（PR #1 事件根因）。
-- 升级后必跑：`pnpm check && pnpm check:scripts && pnpm build`。
+- **TypeScript можно обновлять только вручную через major**: TS 7 (tsgo) выходит за пределы поддержки svelte-check
+  (peer `^5 || ^6`); Dependabot уже игнорирует `semver-major`, перед обновлением нужно явно проверить
+  объявление peer-директив в svelte-check. Обновления безопасности не подчиняются ignore, полученные TS
+  security PR оцениваются вручную согласно этому порогу.
+- **При TS ≥ 6 зависимость `src/vite-env.d.ts`**（`/// <reference types="vite/client" />`）：
+  `noUncheckedSideEffectImports` включается по умолчанию с TS 6.0, его отсутствие приводит к ошибке TS2882
+  из-за CSS-бокурского импорта (причина PR #1).
+- После обновления обязательно выполните: `pnpm check && pnpm check:scripts && pnpm build`.
 
-## 禁区清单
+## Запретный список
 
-- **不改 Harness Web UI / 上游代码**；只 pin npm 包。
-- `scripts/` 零 npm 依赖（Node 24 原生 TS），新脚本先过
-  `pnpm check:scripts`（`tsconfig.scripts.json`，strict）。
-- 不绕过 `runtime/.npmrc` 的 `strict-allow-scripts` 白名单；新依赖带安装
-  脚本时必须先审再入名单。
-- 下载类脚本必须有 SHA-256 校验（`download-node.ts` 模式）。
-- 不做 symlink 依赖的复制；一律走 `materialize`。
-- 生产代码禁用 unwrap/expect/panic（clippy deny；测试模块豁免）。
+- **Не меняем Harness Web UI / код апстрима**; только pin npm-пакетов.
+- `scripts/` — ноль npm-зависимостей (Node 24 нативный TS), новые скрипты сначала проходят
+  `pnpm check:scripts` (`tsconfig.scripts.json`, strict).
+- Не обходите whitelist `strict-allow-scripts` в `runtime/.npmrc`; новые зависимости с
+  установкой скриптами должны сначала пройти аудит.
+- Скрипты скачивания должны иметь SHA-256 проверку (по образцу `download-node.ts`).
+- Не копируем зависимости через symlink; всегда используем `materialize`.
+- В продакшн-коде запрещены unwrap/expect/panic (clippy deny; тестовые модули — исключение).
 
 ## 关键文件地图
 
