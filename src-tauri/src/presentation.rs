@@ -23,6 +23,8 @@ pub enum LocalePreference {
     SimplifiedChinese,
     #[serde(rename = "en")]
     English,
+    #[serde(rename = "ru")]
+    Russian,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -31,6 +33,8 @@ pub enum PresentationLocale {
     SimplifiedChinese,
     #[serde(rename = "en")]
     English,
+    #[serde(rename = "ru")]
+    Russian,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -212,6 +216,7 @@ fn resolve_preference(
     match preference {
         LocalePreference::SimplifiedChinese => Ok(PresentationLocale::SimplifiedChinese),
         LocalePreference::English => Ok(PresentationLocale::English),
+        LocalePreference::Russian => Ok(PresentationLocale::Russian),
         LocalePreference::System => {
             if system_languages.len() > MAX_SYSTEM_LANGUAGE_TAGS {
                 return Err("system language list is too large".to_string());
@@ -250,11 +255,13 @@ where
                 Some(PresentationLocale::SimplifiedChinese)
             } else if normalized == "en" || normalized.starts_with("en-") {
                 Some(PresentationLocale::English)
+            } else if normalized == "ru" || normalized.starts_with("ru-") {
+                Some(PresentationLocale::Russian)
             } else {
                 None
             }
         })
-        .unwrap_or(PresentationLocale::English)
+        .unwrap_or(PresentationLocale::Russian)
 }
 
 fn native_system_locale() -> PresentationLocale {
@@ -324,6 +331,7 @@ pub(crate) fn controller_window_title(locale: PresentationLocale) -> &'static st
     match locale {
         PresentationLocale::SimplifiedChinese => "DSH Desktop — 控制器",
         PresentationLocale::English => "DSH Desktop — Controller",
+        PresentationLocale::Russian => "DSH Desktop — Контроллер",
     }
 }
 
@@ -331,6 +339,7 @@ pub(crate) fn harness_window_title(locale: PresentationLocale) -> &'static str {
     match locale {
         PresentationLocale::SimplifiedChinese => "DSH Desktop — Harness 控制台",
         PresentationLocale::English => "DSH Desktop — Harness",
+        PresentationLocale::Russian => "DSH Desktop — Harness Консоль",
     }
 }
 

@@ -1506,6 +1506,7 @@
         <option value="system">{t("locale.system")}</option>
         <option value="zh-CN">{t("locale.zhCN")}</option>
         <option value="en">{t("locale.en")}</option>
+        <option value="ru">{t("locale.ru")}</option>
       </select>
     </label>
     <span class="badge">v{versions.desktop}</span>
