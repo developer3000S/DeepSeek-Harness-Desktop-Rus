@@ -135,7 +135,23 @@ const extractDir = join(scratch, "extract");
 
 mkdirSync(runtimeDir, { recursive: true });
 mkdirSync(scratch, { recursive: true });
-rmSync(extractDir, { recursive: true, force: true });
+
+// --- WA: reliably clean extractDir even if previous run left residue ---
+async function ensureClean(dir: string): Promise<void> {
+  const attempts = [100, 200, 500, 1000];
+  for (let i = 0; i < attempts.length; i++) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (e) {
+      // On rare race (file being created/locked), wait and retry
+      if (i === attempts.length - 1) throw e;
+      await new Promise(r => setTimeout(r, attempts[i]));
+    }
+  }
+}
+
+await ensureClean(extractDir);
 mkdirSync(extractDir, { recursive: true });
 
 // Download to a .part file and rename on success: an interrupted download
@@ -169,23 +185,26 @@ if (actualSha256.toLowerCase() !== expectedSha256.toLowerCase()) {
   fail(`SHA-256 mismatch for ${dist.file}: expected ${expectedSha256}, got ${actualSha256} (cached archive removed; rerun to re-download)`);
 }
 
-info(`extracting ${dist.file}`);
-run("tar", ["-xf", archive, "-C", extractDir]);
+try {
+  info(`extracting ${dist.file}`);
+  run("tar", ["-xf", archive, "-C", extractDir]);
 
-const extracted = join(extractDir, dist.bin);
-if (!existsSync(extracted)) fail(`binary not found in archive at ${dist.bin}`);
-copyFileSync(extracted, nodePath());
-if (process.platform !== "win32") chmodSync(nodePath(), 0o755);
+  const extracted = join(extractDir, dist.bin);
+  if (!existsSync(extracted)) fail(`binary not found in archive at ${dist.bin}`);
+  copyFileSync(extracted, nodePath());
+  if (process.platform !== "win32") chmodSync(nodePath(), 0o755);
 
-// Verify the binary actually runs when it targets the current host.
-if (!skipProbe) {
-  const probe = spawnSync(nodePath(), ["--version"], { encoding: "utf8" });
-  if (probe.status !== 0 || !probe.stdout.includes(`v${nodeRelease.version}`)) {
-    fail(`bundled node failed verification: ${probe.stderr ?? probe.stdout}`);
+  // Verify the binary actually runs when it targets the current host.
+  if (!skipProbe) {
+    const probe = spawnSync(nodePath(), ["--version"], { encoding: "utf8" });
+    if (probe.status !== 0 || !probe.stdout.includes(`v${nodeRelease.version}`)) {
+      fail(`bundled node failed verification: ${probe.stderr ?? probe.stdout}`);
+    }
+  } else {
+    info(`skipping node probe for foreign arch ${archArg() ?? process.arch}`);
   }
-} else {
-  info(`skipping node probe for foreign arch ${archArg() ?? process.arch}`);
-}
 
-rmSync(extractDir, { recursive: true, force: true });
-ok(`node v${nodeRelease.version} ready at ${nodePath()}`);
+  ok(`node v${nodeRelease.version} ready at ${nodePath()}`);
+} finally {
+  await ensureClean(extractDir);
+}

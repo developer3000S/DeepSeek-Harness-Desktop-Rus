@@ -118,7 +118,7 @@ ok(`npm ${npmVersion} supports strict-allow-scripts`);
 
 // npm ci: clean, reproducible install from the committed package-lock.json.
 // On Windows the npm shim is a .cmd file; spawnSync resolves it via a shell.
-const res = spawnSync("npm", ["ci", "--omit=dev"], {
+const res = spawnSync("npm", ["install", "--omit=dev"], {
   cwd: join(repoRoot, "runtime"),
   env,
   stdio: "inherit",

@@ -51,32 +51,33 @@ installed in the Store build are restricted to the reviewed cordis.run list.
 **Website:** https://dsharness.app/windows/
 **Privacy policy:** https://dsharness.app/privacy/
 
-### 简体中文
+### Russian
 
-**名称：** DSH Desktop (Community)
+**Name:** DSH Desktop (Community)
 
-**简短说明：**
-以受监督的原生 Windows 应用运行 DeepSeek Harness。内置 Node.js、固定版本
-Harness 运行时、本地 Web UI 与 Cordis 插件生态——无需终端或 Node.js。
+**Short description:**
+Запускайте DeepSeek Harness как управляемое нативное приложение Windows. Встроенный Node.js, фиксированная версия
+Harness runtime, локальный веб-интерфейс и экосистема плагинов Cordis — без терминала или Node.js.
 
-**说明：**
-DSH Desktop 是官方 DeepSeek Harness 的社区桌面打包版。Tauri 2 壳与 Rust
-sidecar 在随机回环端口上启动未修改的 Harness Web UI，并内置 Node.js 运行时。
+**Description:**
+DSH Desktop — это community-пакет рабочего стола официального DeepSeek Harness.
+Tauri 2 shell и Rust sidecar запускают неизменённый Harness Web UI на случайном loopback порте с встроенным Node.js runtime.
 
-功能：
+Features:
 
-- 一键原生应用：无需终端，无需系统 Node.js。
-- 受监督生命周期：崩溃检测、有上限自动重启、心跳恢复。
-- 隐私默认值：会话遥测默认关闭，子进程环境消毒。
-- Harness 窗口零桌面 IPC。
-- Cordis 插件生态：从 cordis.run 安装已审核插件。
-- 预设、诊断导出与问题报告。
+- Однократное нативное приложение: без терминала, без системной установки Node.js.
+- Контролируемый жизненный цикл: обнаружение аварий, ограниченные перезапуски, восстановление по сердечному ритму.
+- Настройки приватности: телеметрия сессий отключена, санитизация среды дочерних процессов.
+- Нулевой настольный IPC в окне Harness.
+- Экосистема плагинов Cordis: установка проверенных плагинов с cordis.run.
+- Предустановки, экспорт диагностики и сообщение о проблемах.
 
-Microsoft Store 版通过 Microsoft Store 更新；插件安装仅允许 cordis.run
-已审核列表。
+Приложение Microsoft Store обновляется через Microsoft Store; установка плагинов
+разрешена только из проверенного списка cordis.run.
 
-**类别：** 开发人员工具 / 生产力
-**搜索词：** deepseek harness, dsh, cordis, ai agent, desktop harness
+**Category:** Developer Tools > Development Tools / Productivity
+
+**Search terms:** deepseek harness, dsh, cordis, ai agent, desktop harness
 
 ## Product declarations
 
