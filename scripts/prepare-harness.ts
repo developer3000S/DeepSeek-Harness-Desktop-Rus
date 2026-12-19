@@ -39,6 +39,30 @@ import {
   pruneGlibcKoffiMuslVariant,
 } from "./lib/runtime-prune.ts";
 
+// Helper: remove dir with retry on exception
+function retryRmDir(path: string): void {
+  const maxRetries = 5;
+  const delay = 100;
+  let e: unknown;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      rmSync(path, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      e = err;
+      if ((err as NodeJS.ErrnoException).code !== "ENOTEMPTY" && (err as NodeJS.ErrnoException).code !== "EBUSY") {
+        throw err;
+      }
+      // wait a bit
+      const start = Date.now();
+      while (Date.now() - start < delay) {
+        // spin
+      }
+    }
+  }
+  throw new Error(`Failed to remove ${path} after ${maxRetries} attempts: ${(e as Error).message}`);
+}
+
 // Collect every package's license file into licenses/<rel-path> so the
 // installer carries third-party attribution for the whole dependency tree.
 //
@@ -149,7 +173,7 @@ if (installedVersion !== manifest.harnessVersion) {
 // Stage atomically: materialize into a sibling temp dir, validate, then swap.
 // A failed or concurrent build must never observe a half-written runtime.
 const staging = `${harnessDir}.staging-${process.pid}`;
-rmSync(staging, { recursive: true, force: true });
+retryRmDir(staging);
 try {
   materialize(
     join(repoRoot, "runtime", "node_modules"),
@@ -186,10 +210,10 @@ try {
     JSON.stringify(manifest, null, 2) + "\n",
   );
 
-  rmSync(harnessDir, { recursive: true, force: true });
+  retryRmDir(harnessDir);
   renameSync(staging, harnessDir);
 } catch (e) {
-  rmSync(staging, { recursive: true, force: true });
+  retryRmDir(staging);
   throw e;
 }
 
