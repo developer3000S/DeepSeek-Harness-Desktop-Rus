@@ -46,7 +46,7 @@ jobs:
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86  # v6.0.10 (SHA-pinned)
       # Version source of truth: packageManager in package.json (action-setup
       # v6 reads it when `version` is omitted; mismatches fail loudly).
-      # MUST precede setup-node: its cache step needs `pnpm store path`.
+      # MUST precede setup-node: its cache step needs `npm run store path`.
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0 (SHA-pinned)
         with:
@@ -143,22 +143,22 @@ jobs:
         run: cargo vet --locked
 
       - name: Frontend install & build
-        run: pnpm install --frozen-lockfile && pnpm build
+        run: npm ci && npm run build
 
       - name: Frontend type checks (tsc + svelte-check)
-        run: pnpm check
+        run: npm run check
 
       - name: Scripts type check (Node-native TS)
-        run: pnpm check:scripts
+        run: npm run check:scripts
 
       - name: Scripts unit tests (node:test, zero-dep)
-        run: pnpm test:scripts
+        run: npm run test:scripts
 
       - name: Frontend security logic tests (node:test, zero-dep)
-        run: pnpm test:frontend
+        run: npm run test:frontend
 
       - name: Command permission contract
-        run: pnpm verify:command-contract
+        run: npm run verify:command-contract
 
       # Defense in depth alongside the now-blocking dependency-review job.
       # The lockfile-native audits also cover direct pushes and tag builds;
@@ -167,8 +167,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
         working-directory: runtime
 
-      - name: pnpm dependency audit (root lock)
-        run: pnpm audit --prod --audit-level high
+      - name: npm run dependency audit (root lock)
+        run: npm run audit --prod --audit-level high
 
       - name: Bundle verifier self-test
         run: node scripts/verify-bundle.ts --self-test

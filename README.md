@@ -109,11 +109,13 @@ dsh-sidecar (Rust, нет тяжелых зависимостей)
 ## Разработка
 
 ```bash
-pnpm install && pnpm check && pnpm check:scripts   # зависимости + проверки типов
-pnpm runtime:all && pnpm runtime:verify           # стадия runtime + e2e smoke
-pnpm test:scripts && pnpm test:frontend           # скрипты + тесты логики безопасности фронтенда (без зависимостей)
-pnpm tauri dev                                    # режим разработки интерфейса
+npm install && npm check && npm check:scripts   # зависимости + проверки типов
+npm run runtime:all && npm run runtime:verify   # стадия runtime + e2e smoke
+npm run test:scripts && npm run test:frontend   # скрипты + тесты логики безопасности фронтенда (без зависимостей)
+npm run tauri dev                               # режим разработки интерфейса
 ```
+
+> Вышеприведённые команды предполагают, что в репозитории установлен `npm` 12.2.3 и Node.js 26.13.1. Перед сборкой используйте `DSH_ALLOW_NPM_MAJOR=12`.
 
 > `~/.cargo` только для чтения? `export CARGO_HOME=<repo>/.tmp/cargo-home`.
 
@@ -123,7 +125,7 @@ pnpm tauri dev                                    # режим разработ�
 |---|---|
 | Frontend | `tsc --noEmit` + `svelte-check`, 0 ошибок |
 | Rust | `cargo nextest` (sidecar и Tauri, также на Windows хосте) · llvm-cov ≥50%/55% · `clippy -D warnings` |
-| Supply chain | `cargo deny` · `cargo vet --locked` (70 full + 2 delta + exemptions) · `npm audit`/`pnpm audit` блок high |
+| Supply chain | `cargo deny` · `cargo vet --locked` (70 full + 2 delta + exemptions) · `npm audit` блокирует high |
 | Security scan | CodeQL (rust/js-ts/actions) · Dependency Review (lockfile fallback когда Graph недоступен) |
 | Bundles | один контракт `verify-bundle` для 7 публичных форматов / 16 публичных установщиков + fail-closed проверки Windows/macOS + per-package SHA-256 |
 | Release | 5-минутная load soak · артефакты updater + `latest.json` |

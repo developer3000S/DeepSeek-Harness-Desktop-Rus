@@ -97,7 +97,7 @@ jobs:
           fail-on-severity: low
           deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only, LGPL-2.1-only, LGPL-3.0-only
 
-      - name: Set up pnpm for root fallback
+      - name: Set up npm run for root fallback
         if: steps.dependency-changes.outputs.root-js == 'true'
         uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86  # v6.0.10 (SHA-pinned)
 
@@ -112,9 +112,9 @@ jobs:
       - name: Root JavaScript fallback gate
         if: steps.dependency-changes.outputs.root-js == 'true'
         run: |
-          pnpm install --frozen-lockfile --ignore-scripts
-          pnpm audit --audit-level low
-          pnpm licenses list --json | node scripts/verify-js-licenses.ts --format pnpm
+          npm ci --ignore-scripts
+          npm run audit --audit-level low
+          npm run licenses list --json | node scripts/verify-js-licenses.ts --format npm run
 
       - name: Runtime JavaScript fallback gate
         if: steps.dependency-changes.outputs.runtime-js == 'true'

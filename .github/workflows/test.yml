@@ -39,12 +39,12 @@ jobs:
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86  # v6.0.10 (SHA-pinned)
       # Version source of truth: packageManager in package.json (action-setup
       # v6 reads it when `version` is omitted; mismatches fail loudly).
-      # MUST precede setup-node: its cache step needs `pnpm store path`.
+      # MUST precede setup-node: its cache step needs `npm run store path`.
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0 (SHA-pinned)
         with:
           node-version-file: .nvmrc
-          # The smoke job never runs pnpm — caching its store dir would fail
+          # The smoke job never runs npm run — caching its store dir would fail
           # the post step. It DOES npm-ci the runtime, so cache that instead.
           cache: npm
           cache-dependency-path: runtime/package-lock.json
@@ -121,7 +121,7 @@ jobs:
       - name: Preset discovery smoke
         run: node scripts/verify-preset.ts
 
-      # Drives the REAL `dsh plugin` chain (bundled pnpm shim + PATH +
+      # Drives the REAL `dsh plugin` chain (bundled npm run shim + PATH +
       # initProfile + reconcilePlugins) against an isolated DSH_HOME.
       - name: Plugin install smoke
         run: node scripts/verify-plugins.ts

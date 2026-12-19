@@ -248,13 +248,13 @@ jobs:
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86  # v6.0.10 (SHA-pinned)
       # Version source of truth: packageManager in package.json (action-setup
       # v6 reads it when `version` is omitted; mismatches fail loudly).
-      # MUST precede setup-node: its cache step needs `pnpm store path`.
+      # MUST precede setup-node: its cache step needs `npm run store path`.
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0 (SHA-pinned)
         with:
           node-version-file: .nvmrc
           # One cache per job: the runtime npm ci (prepare-harness) is the
-          # heavy install; the root pnpm install is small and stays cold.
+          # heavy install; the root npm run install is small and stays cold.
           cache: npm
           cache-dependency-path: runtime/package-lock.json
 
@@ -262,7 +262,7 @@ jobs:
         run: node scripts/release-preflight.ts
 
       - name: Frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Download bundled Node
         run: node scripts/download-node.ts
@@ -369,7 +369,7 @@ jobs:
 
       - name: Bundle macOS app (unsigned)
         if: runner.os == 'macOS' && env.APPLE_SIGNING_CONFIGURED == '0'
-        run: pnpm tauri build --bundles ${{ matrix.tauriBundles }}
+        run: npm run tauri build --bundles ${{ matrix.tauriBundles }}
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -379,7 +379,7 @@ jobs:
       # `notarytool --wait` path. DMG construction and submission follow.
       - name: Bundle macOS app (signed; notarization deferred)
         if: runner.os == 'macOS' && env.APPLE_SIGNING_CONFIGURED == '1'
-        run: pnpm tauri build --bundles ${{ matrix.tauriBundles }}
+        run: npm run tauri build --bundles ${{ matrix.tauriBundles }}
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -447,7 +447,7 @@ jobs:
           WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE_THUMBPRINT)) {
-            pnpm tauri build --bundles "${{ matrix.tauriBundles }}"
+            npm run tauri build --bundles "${{ matrix.tauriBundles }}"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
             $configPath = Join-Path $env:RUNNER_TEMP "tauri-windows-signing.json"
@@ -460,7 +460,7 @@ jobs:
                 }
               }
             } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $configPath -Encoding utf8
-            pnpm tauri build --bundles "${{ matrix.tauriBundles }}" --config $configPath
+            npm run tauri build --bundles "${{ matrix.tauriBundles }}" --config $configPath
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
@@ -470,7 +470,7 @@ jobs:
       - name: Bundle application (Linux)
         if: runner.os == 'Linux'
         run: >-
-          pnpm tauri build
+          npm run tauri build
           --bundles ${{ matrix.tauriBundles }}
           --config '{"bundle":{"createUpdaterArtifacts":false}}'
         env:
@@ -649,7 +649,7 @@ jobs:
         run: node scripts/release-preflight.ts
 
       - name: Frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Stage Node + Harness runtime + sidecar (native arch)
         run: |
@@ -662,7 +662,7 @@ jobs:
         shell: pwsh
         run: |
           $env:STORE_BUILD = "1"
-          pnpm tauri:windows:build --arch ${{ matrix.arch }}
+          npm run tauri:windows:build --arch ${{ matrix.arch }}
 
       - name: Verify MSIX package
         run: node scripts/verify-msix.ts --arch ${{ matrix.arch }}

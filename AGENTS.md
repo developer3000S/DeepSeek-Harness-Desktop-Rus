@@ -40,7 +40,7 @@ Tauri управляет окном/трей, sidecar управляет дер�
 
 `scripts/lib/node-distribution.ts` — это сгенерированный из manifest белый список
 путей загрузки, а не второй источник истины для версий; при обновлении Node выполните
-`pnpm runtime:node:generate` и зафиксируйте результат в репозитории.
+`npm run runtime:node:generate` и зафиксируйте результат в репозитории.
 `release:preflight` отклонит несинхронизированные сгенерированные файлы.
 
 Пакет Snap может собираться только из локального DEB-входа, сгенерированного тем же
@@ -58,7 +58,7 @@ content-провайдеры `gnome-46-2404` / `mesa-2404`; при их изме
 одновременно обновить `scripts/lib/snap.ts`, тесты определений и верификатор
 финального пакета.
 
-Перед релизом обязательно выполняйте `pnpm release:preflight` (при отправке тега
+Перед релизом обязательно выполняйте `npm run release:preflight` (при отправке тега
 CI также запускает его и выполняет привязку тега).
 
 ## Контракт запуска Harness при обновлении (обязателен к прочтению перед bump pin)
@@ -119,13 +119,13 @@ security PR для `@deepseek-ai/dsh` (изменяющий только pin+loc
 - **При TS ≥ 6 зависимость `src/vite-env.d.ts`**（`/// <reference types="vite/client" />`）：
   `noUncheckedSideEffectImports` включается по умолчанию с TS 6.0, его отсутствие приводит к ошибке TS2882
   из-за CSS-бокурского импорта (причина PR #1).
-- После обновления обязательно выполните: `pnpm check && pnpm check:scripts && pnpm build`.
+- После обновления обязательно выполните: `npm run check && npm run check:scripts && npm run build`.
 
 ## Запретный список
 
 - **Не меняем Harness Web UI / код апстрима**; только pin npm-пакетов.
 - `scripts/` — ноль npm-зависимостей (Node 24 нативный TS), новые скрипты сначала проходят
-  `pnpm check:scripts` (`tsconfig.scripts.json`, strict).
+  `npm run check:scripts` (`tsconfig.scripts.json`, strict).
 - Не обходите whitelist `strict-allow-scripts` в `runtime/.npmrc`; новые зависимости с
   установкой скриптами должны сначала пройти аудит.
 - Скрипты скачивания должны иметь SHA-256 проверку (по образцу `download-node.ts`).
@@ -148,8 +148,8 @@ security PR для `@deepseek-ai/dsh` (изменяющий только pin+loc
 ## Команды проверки (после изменений нужно выполнять соответствующие)
 
 ```bash
-pnpm check && pnpm check:scripts          # frontend + script types
-pnpm test:scripts && pnpm test:frontend   # scripts + frontend security logic unit tests
+npm run check && npm run check:scripts          # frontend + script types
+npm run test:scripts && npm run test:frontend   # scripts + frontend security logic unit tests
 cargo nextest run --manifest-path crates/dsh-sidecar/Cargo.toml
 cargo nextest run --manifest-path src-tauri/Cargo.toml
 cargo llvm-cov nextest --manifest-path crates/dsh-sidecar/Cargo.toml --fail-under-lines 50
@@ -158,7 +158,7 @@ cargo fmt --check --manifest-path <crate> && cargo clippy --manifest-path <crate
 cargo deny --manifest-path <crate> check && cargo vet --locked
 node scripts/verify-runtime.ts            # smoke test (including --runtime-dir relocation)
 node scripts/verify-bundle.ts --self-test
-pnpm release:preflight
+npm run release:preflight
 ```
 
 ## Чек-лист для code review

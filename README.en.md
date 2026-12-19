@@ -186,10 +186,10 @@ Bundled Node 24 + @deepseek-ai/dsh (pinned)
 ## Development
 
 ```bash
-pnpm install && pnpm check && pnpm check:scripts   # deps + type checks
-pnpm runtime:all && pnpm runtime:verify           # stage runtime + e2e smoke
-pnpm test:scripts && pnpm test:frontend           # scripts + frontend security logic tests (zero deps)
-pnpm tauri dev                                    # desktop dev mode
+npm install && npm run check && npm run check:scripts   # deps + type checks
+npm run runtime:all && npm run runtime:verify           # stage runtime + e2e smoke
+npm run test:scripts && npm run test:frontend           # scripts + frontend security logic tests (zero deps)
+npm run tauri dev                                       # desktop dev mode
 ```
 
 > Read-only `~/.cargo`? `export CARGO_HOME=<repo>/.tmp/cargo-home`.
@@ -200,7 +200,7 @@ pnpm tauri dev                                    # desktop dev mode
 |---|---|
 | Frontend | `tsc --noEmit` + `svelte-check`, 0 errors |
 | Rust | `cargo nextest` (sidecar and Tauri, also run on a Windows host) · llvm-cov ≥50%/55% · `clippy -D warnings` |
-| Supply chain | `cargo deny` · `cargo vet --locked` (70 full + 2 delta + exemptions) · `npm audit`/`pnpm audit` block high |
+| Supply chain | `cargo deny` · `cargo vet --locked` (70 full + 2 delta + exemptions) · `npm audit` блокирует high |
 | Security scan | CodeQL (rust/js-ts/actions) · Dependency Review (lockfile fallback when Graph is unavailable) |
 | Bundles | one `verify-bundle` contract across 7 public formats / 16 public installers + fail-closed Windows/macOS signing checks + per-package SHA-256 |
 | Release | 5-minute load soak · updater artifacts + `latest.json` |

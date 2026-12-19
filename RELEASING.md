@@ -9,9 +9,9 @@
 Единственный источник версий — см. таблицу в AGENTS.md «Единый источник истины». Версия десктопа и sidecar обязаны быть синхронно обновлены; если версия harness одновременно обновляется, необходимо следовать «Контракту запуска Harness при обновлении». После изменений запустите:
 
 ```bash
-pnpm release:preflight     # выравнивание версий + lock + checksum таблицы + npm границы + демо привязки тега
-pnpm check && pnpm check:scripts
-CORDIS_PRESET_SLUG=code pnpm verify:cordis-preset
+npm run release:preflight     # выравнивание версий + lock + checksum таблицы + npm границы + демо привязки тега
+npm run check && npm run check:scripts
+CORDIS_PRESET_SLUG=code npm run verify:cordis-preset
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace  # или запустите по crate отдельно
 cargo vet --locked && cargo deny check
@@ -51,7 +51,7 @@ git push origin v0.2.1
 Задача `build-msix` параллельно с шести нативных сборок, запускается только при публикации/демо:
 
 - `STORE_BUILD=1`: версия Store отключает внутриприложенные обновления, установка плагинов разрешена только через `src-tauri/store-curated-plugins.json` проверенный список cordis.run.
-- x64 (`windows-latest`) и arm64 (`windows-11-arm`) каждый в нативном хосте загружают соответствующий Node, prepare-harness, собирают sidecar, затем запускают `pnpm tauri:windows:build`; `scripts/verify-msix.ts` верифицирует пакет, протокол и содержание runtime.
+- x64 (`windows-latest`) и arm64 (`windows-11-arm`) каждый в нативном хосте загружают соответствующий Node, prepare-harness, собирают sidecar, затем запускают `npm run tauri:windows:build`; `scripts/verify-msix.ts` верифицирует пакет, протокол и содержание runtime.
 - Активы загружаются по архитектуре как workflow артефакт `dsh-desktop-store-msix-x64` / `dsh-desktop-store-msix-arm64` (соответственно `.sha256`), **не публикуются в GitHub Release**; поддерживающий загружает .msix пакет в Partner Center для публикации в Store.
 - Идентичность продукта фиксируется в `src-tauri/gen/windows/AppxManifest.xml.template` и `bundle.config.json`; если Partner Center перестроит продукт, необходимо синхронизировать оба файла.
 

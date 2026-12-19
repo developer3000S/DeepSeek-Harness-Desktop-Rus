@@ -99,7 +99,7 @@ jobs:
         run: node scripts/release-preflight.ts
 
       - name: Frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Stage native runtime
         run: |
@@ -114,7 +114,7 @@ jobs:
       # snapd-managed and the built package verifier confirms this policy.
       - name: Build source DEB
         run: >-
-          pnpm tauri build
+          npm run tauri build
           --bundles deb
           --config '{"bundle":{"createUpdaterArtifacts":false}}'
         env:
