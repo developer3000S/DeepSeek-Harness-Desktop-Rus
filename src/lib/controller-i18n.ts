@@ -881,7 +881,7 @@ export function detectSystemLocale(languages: readonly string[] | undefined): Co
     if (normalized === "en" || normalized.startsWith("en-")) return "en";
     if (normalized === "ru" || normalized.startsWith("ru-")) return "ru";
   }
-  return "ru";
+  return "en";
 }
 
 export function browserLanguages(): string[] {
